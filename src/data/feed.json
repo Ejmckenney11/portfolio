@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-29T19:51:45.000Z",
+  "generatedAt": "2026-11-29T21:58:07.767Z",
   "sample": false,
   "sources": [
     {
@@ -8,7 +8,7 @@
       "kind": "writing",
       "status": "ok",
       "count": 1,
-      "fetchedAt": "2026-11-29T19:51:45.000Z",
+      "fetchedAt": "2026-11-29T21:58:07.767Z",
       "newest": "2026-07-29T16:26:45.000Z",
       "error": null
     },
@@ -17,18 +17,35 @@
       "label": "GitHub",
       "kind": "code",
       "status": "ok",
-      "count": 1,
-      "fetchedAt": "2026-11-29T19:51:45.000Z",
-      "newest": "2026-11-04T05:45:17Z",
+      "count": 2,
+      "fetchedAt": "2026-11-29T21:58:07.767Z",
+      "newest": "2026-11-29T21:57:45Z",
       "error": null
     }
   ],
   "items": [
     {
+      "title": "portfolio",
+      "url": "https://github.com/Ejmckenney11/portfolio",
+      "date": "2026-11-29T21:57:45Z",
+      "summary": "",
+      "meta": {
+        "language": "Astro",
+        "stars": 0,
+        "topics": [],
+        "homepage": null,
+        "isProject": false
+      },
+      "id": "github-0-2026-11-29T21:57:45Z",
+      "source": "github",
+      "sourceLabel": "GitHub",
+      "kind": "code"
+    },
+    {
       "title": "nyc-sba-lending-analysis",
       "url": "https://github.com/Ejmckenney11/nyc-sba-lending-analysis",
       "date": "2026-11-04T05:45:17Z",
-      "summary": "Analysis of public SBA 504 loan data to find underserved NYC boroughs and zip codes, and how lending has shifted over time.",
+      "summary": "A Fintech company is evaluating where to expand a small business lending product in New York City. The Goal is to use publicly available SBA loan data to identify which NYC boroughs and zip codes are most underserved, what business characteristics correlate with loan outcomes, and how lending patterns have shifted over time.",
       "meta": {
         "language": "Python",
         "stars": 0,
@@ -36,7 +53,7 @@
         "homepage": null,
         "isProject": false
       },
-      "id": "github-0-2026-11-04T05:45:17Z",
+      "id": "github-1-2026-11-04T05:45:17Z",
       "source": "github",
       "sourceLabel": "GitHub",
       "kind": "code"
