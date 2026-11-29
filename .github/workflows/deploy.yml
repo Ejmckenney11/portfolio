@@ -1,0 +1,67 @@
+# Rebuilds and deploys the site:
+#   • every time you push a change (e.g. edit a case study)
+#   • every 6 hours on a schedule, so new Substack posts / repos / forum posts appear
+#   • whenever you click "Run workflow" in the Actions tab (instant refresh)
+name: Refresh feeds and deploy
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 */6 * * *" # minute 17 of every 6th hour, UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write # to commit the refreshed feed.json (gives the feed a history)
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Fetch feeds
+        run: npm run feeds
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }} # higher GitHub API rate limit
+
+      - name: Save feed snapshot
+        # Commits only when the data changed. Pushes made with GITHUB_TOKEN
+        # don't trigger another workflow run, so this can't loop.
+        run: |
+          git config user.name "feed-bot"
+          git config user.email "feed-bot@users.noreply.github.com"
+          git add src/data/feed.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Refresh feeds"
+            git push || echo "Push skipped (branch moved); next run will retry."
+          fi
+
+      - run: npm run build
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

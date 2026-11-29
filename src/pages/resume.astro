@@ -1,0 +1,128 @@
+---
+import Base from "../layouts/Base.astro";
+import Icon from "../components/Icon.astro";
+import { resume } from "../data/resume";
+import { projects } from "../data/projects";
+import { site } from "../../site.config.mjs";
+
+const bySlug = Object.fromEntries(projects.map((p) => [p.slug, p]));
+---
+<Base title="Resume" description="Elijah McKenney's resume: AI & data governance at Fifth Third Bank, analytics consulting, and a real estate data startup.">
+  <section class="band">
+    <div class="wrap resume">
+      <header class="r-head">
+        <div>
+          <h1>Resume</h1>
+          <p class="lede">{site.name}, {site.location}</p>
+          <p class="contact small"><a href={`mailto:${site.email}`}>{site.email}</a><a href={site.links.linkedin}>LinkedIn</a><a href={site.links.github}>GitHub</a></p>
+        </div>
+        <div class="r-actions">
+          {resume.pdf && <a class="btn" href={resume.pdf}><Icon name="file" size={17} />Download PDF</a>}
+          <button type="button" class="btn ghost print"><Icon name="file" size={17} />Print or save as PDF</button>
+        </div>
+      </header>
+
+      <section class="r-sec">
+        <h2>Profile</h2>
+        <p class="profile">{resume.profile}</p>
+      </section>
+
+      <section class="r-sec">
+        <h2>Experience</h2>
+        <ol class="jobs">
+          {resume.experience.map((j) => (
+            <li class="job">
+              <div class="j-side"><span class="num small">{j.period}</span><span class="small">{j.place}</span></div>
+              <div class="j-main">
+                <h3>{j.role}</h3>
+                <p class="j-org">{j.org}</p>
+                <ul class="bullets">{j.bullets.map((b) => <li>{b}</li>)}</ul>
+                {j.caseStudies.length > 0 && (
+                  <div class="j-cases">
+                    {j.caseStudies.map((slug) => bySlug[slug] && (
+                      <a class="case" href={`../work/${slug}/`}>
+                        <span class="ring sm" aria-hidden="true"><Icon name="layers" size={15} /></span>
+                        <span><span class="case-k small">Case study</span><span class="case-t">{bySlug[slug].title}</span></span>
+                      </a>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <div class="r-two">
+        <section class="r-sec">
+          <h2>Education</h2>
+          {resume.education.map((e) => (
+            <div class="edu">
+              <h3>{e.school}</h3>
+              <p class="small"><span class="num">{e.period}</span> {e.place}</p>
+              <ul class="bullets">{e.detail.map((d) => <li>{d}</li>)}</ul>
+            </div>
+          ))}
+        </section>
+        <section class="r-sec">
+          <h2>Skills</h2>
+          {resume.skills.map((g) => (
+            <div class="skill">
+              <h3>{g.group}</h3>
+              <ul class="tags">{g.items.map((t) => <li>{t}</li>)}</ul>
+            </div>
+          ))}
+        </section>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .resume { max-width: 980px; }
+  .r-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 20px; padding-bottom: 28px; border-bottom: 1px solid var(--rule); }
+  .r-head h1 { font-size: clamp(36px, 5vw, 54px); letter-spacing: -0.045em; }
+  .lede { font-size: 18px; margin: 12px 0 6px; }
+  .contact { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0; }
+  .r-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .r-sec { margin-top: 44px; }
+  .r-sec h2 { font-size: 13px; font-weight: 600; letter-spacing: .02em; color: var(--muted); margin-bottom: 18px; }
+  .profile { font-size: 17.5px; max-width: 70ch; }
+  .jobs { list-style: none; margin: 0; padding: 0; }
+  .job { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 8px 32px; padding: 24px 0; border-top: 1px solid var(--rule); }
+  .j-side { display: flex; flex-direction: column; gap: 4px; padding-top: 3px; }
+  .j-main h3 { font-size: 19px; letter-spacing: -0.02em; }
+  .j-org { color: var(--purple); font-weight: 500; margin: 4px 0 10px; }
+  .bullets { list-style: disc; margin: 0; padding-left: 1.1em; display: grid; gap: 8px; max-width: 72ch; color: var(--muted); font-size: 15.5px; }
+  .bullets li::marker { color: var(--hot); }
+  .j-cases { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+  .case { display: flex; align-items: center; gap: 12px; padding: 8px 16px 8px 8px; border: 1px solid var(--rule); border-radius: 999px; background: var(--surface); text-decoration: none; color: var(--ink); transition: border-color .25s; }
+  .case:hover { border-color: var(--hot); color: var(--ink); }
+  .case:hover .ring { color: var(--hot); }
+  .case:hover .ring::before { --sweep: 360deg; }
+  .case > span:last-child { display: grid; line-height: 1.25; }
+  .case-k { font-size: 12px; }
+  .case-t { font-size: 14.5px; font-weight: 500; }
+  .r-two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 48px; }
+  .edu h3, .skill h3 { font-size: 16.5px; }
+  .edu .small { margin: 4px 0 10px; }
+  .skill { margin-bottom: 18px; }
+  .tags { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .tags li { font-size: 13px; font-weight: 500; color: var(--purple); background: var(--purple-soft); padding: 3px 10px; border-radius: 999px; }
+  @media (max-width: 720px) {
+    .job { grid-template-columns: minmax(0, 1fr); }
+    .j-side { flex-direction: row; gap: 12px; flex-wrap: wrap; }
+    .r-two { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media print {
+    :global(.top), :global(.foot), :global(.dotgrid), .r-actions, .j-cases { display: none !important; }
+    :global(html) { background: #fff !important; color: #000; }
+    .band { padding: 0 !important; }
+    .bullets { color: #222; font-size: 11pt; }
+    .job { break-inside: avoid; }
+  }
+</style>
+
+<script is:inline>
+  { const b = document.querySelector(".print"); b?.addEventListener("click", () => { try { window.print(); } catch {} }); }
+</script>

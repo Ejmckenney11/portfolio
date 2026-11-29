@@ -1,0 +1,17 @@
+{
+  "name": "elijahmckenney-portfolio",
+  "type": "module",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "feeds": "node scripts/fetch-feeds.mjs",
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "refresh": "npm run feeds && npm run build"
+  },
+  "dependencies": {
+    "astro": "^7.4.13",
+    "fast-xml-parser": "^5.3.0"
+  }
+}

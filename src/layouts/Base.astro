@@ -1,0 +1,364 @@
+---
+import { site, analytics } from "../../site.config.mjs";
+import feed from "../data/feed.json";
+import { projects } from "../data/projects";
+import { rel } from "../lib/util";
+import Icon from "../components/Icon.astro";
+import DotGrid from "../components/DotGrid.astro";
+
+interface Props { title?: string; description?: string; absolute?: boolean; noindex?: boolean }
+const { title, description = "Elijah McKenney is a data analyst who makes financial data and AI systems trustworthy. Projects, writing and recent activity.", absolute = false, noindex = false } = Astro.props;
+const path = Astro.url.pathname;
+// The 404 page is served at whatever broken URL was requested, so it needs root-absolute links.
+const r = (to: string) => (absolute ? to : rel(path, to));
+const ogImage = new URL("/og.png", site.url).href;
+const pageTitle = title ? `${title} | ${site.name}` : `${site.name}, data analyst`;
+const nav = [
+  { href: "/", label: "Home" },
+  { href: "/activity/", label: "Writing" },
+  { href: "/resume/", label: "Resume" },
+];
+
+// Everything the command palette (⌘K) can jump to.
+const paletteItems = [
+  { group: "Pages", label: "Home", href: r("/"), icon: "globe" },
+  { group: "Pages", label: "Projects", href: r("/#projects"), icon: "layers" },
+  { group: "Pages", label: "Resume", href: r("/resume/"), icon: "file" },
+  { group: "Pages", label: "Writing and activity", href: r("/activity/"), icon: "newsletter" },
+  { group: "Pages", label: "Feed health", href: r("/activity/#health"), icon: "file" },
+  { group: "Pages", label: "About", href: r("/#about"), icon: "briefcase" },
+  ...projects.map((p) => ({ group: "Case studies", label: p.title, href: r(`/work/${p.slug}/`), icon: "layers" })),
+  ...(feed.items as any[]).filter((i) => !i.sample).slice(0, 8).map((i) => ({ group: "Recent", label: i.title, href: i.url, icon: i.kind === "code" ? "code" : i.kind === "forum" ? "forum" : "newsletter" })),
+  { group: "Actions", label: "Switch light / dark mode", action: "theme", icon: "sun" },
+  { group: "Actions", label: `Copy email address (${site.email})`, action: "copy-email", icon: "mail" },
+  ...(site.links.substack ? [{ group: "Actions", label: "Subscribe on Substack", href: site.links.substack, icon: "newsletter" }] : []),
+  { group: "Actions", label: "Open GitHub", href: site.links.github, icon: "code" },
+  { group: "Actions", label: "Open LinkedIn", href: site.links.linkedin, icon: "briefcase" },
+];
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{pageTitle}</title>
+  <meta name="description" content={description} />
+  <script is:inline>
+    // Set the theme before the page paints, so there's no flash.
+    // Priority: your saved choice → the host's setting → your device setting.
+    {
+      const root = document.documentElement;
+      let saved = null;
+      try { saved = localStorage.getItem("theme"); } catch {}
+      const sys = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      root.dataset.theme = saved || root.dataset.theme || sys;
+    }
+  </script>
+  <link rel="icon" href={r("/favicon.svg")} type="image/svg+xml" />
+  <link rel="canonical" href={new URL(path, site.url)} />
+  <link rel="apple-touch-icon" href={r("/apple-touch-icon.png")} />
+  <meta name="theme-color" content="#f7f5f1" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#13101a" media="(prefers-color-scheme: dark)" />
+  {noindex && <meta name="robots" content="noindex" />}
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content={site.name} />
+  <meta property="og:url" content={new URL(path, site.url)} />
+  <meta property="og:title" content={pageTitle} />
+  <meta property="og:description" content={description} />
+  <meta property="og:image" content={ogImage} />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Elijah McKenney, data analyst, AI and data governance" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content={ogImage} />
+  <link rel="sitemap" href={r("/sitemap.xml")} />
+  {analytics.goatcounter && <script is:inline async data-goatcounter={`https://${analytics.goatcounter}.goatcounter.com/count`} src="https://gc.zgo.at/count.js"></script>}
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style is:global>
+    /*
+      VOICE   Tech-forward and precise, warm underneath: a data person who builds.
+      IDEA    A live data pipeline. Sources flow into the site, and every control is a node.
+      PICTURE The lineage diagram with packets flowing from each live source to the site.
+      COLOUR  Warm neutral paper, purple as the resting state, orange as the active state.
+      TYPE    Geist for everything, Geist Mono only for timestamps, counts and key hints.
+      RULE    Purple = idle, orange = on. Every ring, chip and toggle uses the same language.
+    */
+    @property --sweep { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+    :root {
+      color-scheme: light dark;
+      --paper: light-dark(#f7f5f1, #13101a);
+      --surface: light-dark(#ffffff, #1b1724);
+      --ink: light-dark(#1d1a24, #f2eff6);
+      --muted: light-dark(#625c6e, #aaa3b7);
+      --rule: light-dark(#e6e1e8, #2c2638);
+      --purple: light-dark(#6a3fd6, #a88bff);
+      --purple-soft: light-dark(#eee8fb, #251d3b);
+      --hot: light-dark(#f06a1c, #ff8b45);
+      --hot-ink: light-dark(#b04a0c, #ffa066);
+      --hot-soft: light-dark(#fdeee4, #33201a);
+      --err: light-dark(#c8323a, #ff7a7f);
+      --idle: light-dark(#a39cae, #5f586c);
+      --sans: Geist, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+      --max: 1180px;
+      --ease: cubic-bezier(.6, 0, .2, 1);
+    }
+    :root[data-theme="light"] { color-scheme: light; }
+    :root[data-theme="dark"] { color-scheme: dark; }
+    *, *::before, *::after { box-sizing: border-box; min-width: 0; }
+    [hidden] { display: none !important; }
+    html { scroll-padding-top: 88px; -webkit-text-size-adjust: 100%; }
+    html { background: var(--paper); }
+    body { margin: 0; background: transparent; color: var(--ink); font: 16.5px/1.6 var(--sans); overflow-x: clip; transition: background-color .3s, color .3s; }
+    a { color: inherit; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); text-underline-offset: 3px; }
+    a:hover { color: var(--purple); text-decoration-color: currentColor; }
+    :focus-visible { outline: 2px solid var(--hot); outline-offset: 3px; border-radius: 4px; }
+    h1, h2, h3 { font-weight: 600; line-height: 1.08; text-wrap: balance; margin: 0; letter-spacing: -0.025em; }
+    p { margin: 0 0 1em; }
+    .wrap { max-width: var(--max); margin-inline: auto; padding-inline: max(5vw, 18px); }
+    .band { padding-block: clamp(40px, 6vw, 84px); }
+    .band + .band { border-top: 1px solid var(--rule); }
+    .small { font-size: 13.5px; color: var(--muted); }
+    time[data-ago] { font-family: var(--sans) !important; letter-spacing: 0; }
+    .num, time { font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; letter-spacing: -0.01em; }
+    .section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; margin-bottom: 28px; }
+    .section-head h2 { font-size: clamp(26px, 3.4vw, 36px); }
+    .skip { position: absolute; left: -999px; }
+    .skip:focus { left: 12px; top: 12px; background: var(--surface); padding: 8px 12px; z-index: 30; }
+    .icon { flex: none; display: block; }
+
+    /* ── Ring: the signature control. Purple at rest; a press sweeps it to orange. ── */
+    .ring {
+      --size: 44px;
+      position: relative; isolation: isolate; flex: none;
+      width: var(--size); height: var(--size); border-radius: 50%;
+      display: inline-grid; place-items: center;
+      background: var(--surface); color: var(--purple);
+      border: 0; padding: 0; cursor: pointer; text-decoration: none;
+      transition: color .35s var(--ease), box-shadow .25s, transform .15s;
+    }
+    .ring::before {
+      content: ""; position: absolute; inset: 0; border-radius: 50%; padding: 2px; z-index: -1;
+      background: conic-gradient(from -90deg, var(--hot) var(--sweep), var(--purple) 0);
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor; mask-composite: exclude;
+      transition: --sweep .55s var(--ease);
+    }
+    .ring:hover { box-shadow: 0 0 0 5px var(--purple-soft); color: var(--purple); }
+    .ring:active { transform: scale(.94); }
+    .ring.on, .ring[aria-pressed="true"] { color: var(--hot); }
+    .ring.on::before, .ring[aria-pressed="true"]::before { --sweep: 360deg; }
+    .ring.on:hover, .ring[aria-pressed="true"]:hover { box-shadow: 0 0 0 5px var(--hot-soft); }
+    .ring.sm { --size: 36px; }
+    .ring.lg { --size: 52px; }
+
+    /* header */
+    .top { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--paper) 82%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--rule); }
+    .top .wrap { display: flex; align-items: center; gap: 8px 20px; min-height: 68px; padding-block: 10px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 17px; letter-spacing: -0.02em; text-decoration: none; margin-right: auto; }
+    .brand-mark { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 600 12px var(--mono); color: var(--paper); background: linear-gradient(135deg, var(--purple), var(--hot)); }
+    .top nav { display: flex; gap: 2px; }
+    .top nav a { text-decoration: none; padding: 10px 12px; font-size: 15px; color: var(--muted); border-radius: 999px; }
+    .top nav a:hover, .top nav a[aria-current] { color: var(--ink); background: var(--purple-soft); }
+    .tools { display: flex; align-items: center; gap: 8px; }
+    .kbd-btn { display: inline-flex; align-items: center; gap: 10px; height: 40px; padding: 0 8px 0 12px; border: 1px solid var(--rule); background: var(--surface); color: var(--muted); border-radius: 999px; font: 14px var(--sans); cursor: pointer; }
+    .kbd-btn:hover { border-color: var(--purple); color: var(--ink); }
+    kbd { font: 500 12px var(--mono); padding: 2px 6px; border: 1px solid var(--rule); border-radius: 5px; color: var(--muted); background: var(--paper); }
+    .theme .t-moon { display: none; }
+    :root[data-theme="dark"] .theme .t-sun { display: none; }
+    :root[data-theme="dark"] .theme .t-moon { display: block; }
+    .theme .icon { animation: spin-in .55s var(--ease); }
+    @keyframes spin-in { from { transform: rotate(-90deg) scale(.6); opacity: 0; } }
+    @media (max-width: 760px) {
+      .top .wrap { flex-wrap: wrap; }
+      .top nav { order: 3; width: 100%; margin-inline: -12px; }
+      .kbd-btn .kbd-label, .kbd-btn kbd { display: none; }
+      .kbd-btn { width: 40px; padding: 0; justify-content: center; }
+    }
+
+    /* buttons and chips */
+    .btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 1px solid var(--purple); background: var(--purple); color: light-dark(#fff, #13101a); text-decoration: none; font: 500 15px var(--sans); border-radius: 999px; cursor: pointer; transition: background-color .2s, border-color .2s; }
+    .btn:hover { background: var(--hot); border-color: var(--hot); color: #1d1a24; }
+    .btn.ghost { background: transparent; color: var(--ink); border-color: var(--rule); }
+    .btn.ghost:hover { border-color: var(--hot); color: var(--ink); background: transparent; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 14px; border: 1.5px solid var(--rule); background: var(--surface); color: var(--muted); font: 500 14px var(--sans); border-radius: 999px; cursor: pointer; transition: border-color .3s var(--ease), color .2s; }
+    .chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--purple); transition: background-color .3s var(--ease); }
+    .chip:hover { color: var(--ink); border-color: var(--purple); }
+    .chip[aria-pressed="true"] { border-color: var(--hot); color: var(--ink); }
+    .chip[aria-pressed="true"]::before { background: var(--hot); }
+
+    /* status dots */
+    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--idle); }
+    .s-ok .dot { background: var(--purple); box-shadow: 0 0 0 3px var(--purple-soft); }
+    .s-stale .dot { background: var(--hot); }
+    .s-error .dot { background: var(--err); }
+    .s-sample .dot, .s-not-configured .dot { background: transparent; box-shadow: inset 0 0 0 1.5px var(--idle); }
+    .sample-tag { font: 12px var(--mono); color: var(--muted); border: 1px dashed var(--idle); border-radius: 4px; padding: 0 6px; white-space: nowrap; }
+
+    /* command palette */
+    .cmdk { width: min(640px, calc(100vw - 24px)); max-height: min(560px, calc(100vh - 80px)); margin: 10vh auto auto; padding: 0; border: 1px solid var(--rule); border-radius: 16px; background: var(--surface); color: var(--ink); box-shadow: 0 30px 80px -20px rgb(29 26 36 / .45); overflow: hidden; }
+    .cmdk::backdrop { background: rgb(19 16 26 / .45); backdrop-filter: blur(3px); }
+    .cmdk[open] { display: flex; flex-direction: column; animation: pop .18s var(--ease); }
+    @keyframes pop { from { opacity: 0; transform: translateY(-6px) scale(.98); } }
+    .cmdk-in { display: flex; align-items: center; gap: 12px; padding: 0 16px; border-bottom: 1px solid var(--rule); color: var(--purple); }
+    .cmdk-in input { flex: 1; height: 58px; border: 0; background: transparent; color: var(--ink); font: 17px var(--sans); outline: none; }
+    .cmdk-list { list-style: none; margin: 0; padding: 8px; overflow-y: auto; }
+    .cmdk-group { font-size: 12.5px; color: var(--muted); padding: 10px 10px 4px; }
+    .cmdk-item { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 10px; cursor: pointer; color: var(--ink); }
+    .cmdk-item .icon { color: var(--purple); }
+    .cmdk-item span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cmdk-item[aria-selected="true"] { background: var(--hot-soft); }
+    .cmdk-item[aria-selected="true"] .icon { color: var(--hot-ink); }
+    .cmdk-item kbd { visibility: hidden; }
+    .cmdk-item[aria-selected="true"] kbd { visibility: visible; }
+    .cmdk-empty { padding: 24px 12px; color: var(--muted); }
+    .cmdk-foot { display: flex; gap: 16px; padding: 10px 16px; border-top: 1px solid var(--rule); font-size: 12.5px; color: var(--muted); }
+    .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); opacity: 0; background: var(--ink); color: var(--paper); padding: 10px 16px; border-radius: 999px; font-size: 14px; transition: .25s var(--ease); pointer-events: none; z-index: 40; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    /* footer */
+    .foot { border-top: 1px solid var(--rule); }
+    .foot .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px 32px; padding-block: 28px; font-size: 14px; color: var(--muted); }
+    .foot-links { display: flex; gap: 8px; }
+
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <DotGrid />
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href={r("/")}><span class="brand-mark" aria-hidden="true">EM</span>{site.name}</a>
+      <nav aria-label="Main">
+        {nav.map((n) => <a href={r(n.href)} aria-current={path === n.href ? "page" : undefined}>{n.label}</a>)}
+      </nav>
+      <div class="tools">
+        <button type="button" class="kbd-btn" data-open-cmdk aria-label="Search and jump (Control K)">
+          <Icon name="search" size={17} /><span class="kbd-label">Jump to</span><kbd>⌘K</kbd>
+        </button>
+        <button type="button" class="ring theme" aria-pressed="false" aria-label="Switch to dark mode" title="Light / dark mode">
+          <Icon name="sun" class="t-sun" /><Icon name="moon" class="t-moon" />
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main"><slot /></main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <div class="foot-links">
+        <a class="ring sm" href={`mailto:${site.email}`} aria-label={`Email ${site.email}`} title="Email"><Icon name="mail" size={17} /></a>
+        {site.links.substack && <a class="ring sm" href={site.links.substack} aria-label="Substack" title="Substack"><Icon name="newsletter" size={17} /></a>}
+        <a class="ring sm" href={site.links.github} aria-label="GitHub" title="GitHub"><Icon name="code" size={17} /></a>
+        <a class="ring sm" href={site.links.linkedin} aria-label="LinkedIn" title="LinkedIn"><Icon name="briefcase" size={17} /></a>
+      </div>
+      <span>{site.email}</span>
+      <span>Feeds refreshed <time data-ago datetime={feed.generatedAt}>{new Date(feed.generatedAt).toUTCString()}</time>. <a href={r("/activity/#health")}>Feed health</a></span>
+    </div>
+  </footer>
+
+  <dialog class="cmdk" aria-label="Jump to">
+    <div class="cmdk-in"><Icon name="search" /><input type="text" placeholder="Search pages, case studies, posts…" aria-label="Search" autocomplete="off" spellcheck="false" /><kbd>esc</kbd></div>
+    <ul class="cmdk-list" role="listbox"></ul>
+    <div class="cmdk-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>↵</kbd> open</span><span><kbd>esc</kbd> close</span></div>
+  </dialog>
+  <div class="toast" role="status" aria-live="polite"></div>
+  <template id="cmdk-icons">
+    <Icon name="globe" class="i-globe" /><Icon name="layers" class="i-layers" /><Icon name="newsletter" class="i-newsletter" /><Icon name="file" class="i-file" /><Icon name="briefcase" class="i-briefcase" /><Icon name="code" class="i-code" /><Icon name="forum" class="i-forum" /><Icon name="sun" class="i-sun" /><Icon name="mail" class="i-mail" />
+  </template>
+
+  <script is:inline define:vars={{ paletteItems, email: site.email }}>
+    {
+      const root = document.documentElement;
+      const toastEl = document.querySelector(".toast");
+      const toast = (msg) => { toastEl.textContent = msg; toastEl.classList.add("show"); clearTimeout(toastEl._t); toastEl._t = setTimeout(() => toastEl.classList.remove("show"), 1800); };
+
+      // ── Theme toggle: purple ring = light, orange ring = dark ──
+      const themeBtn = document.querySelector(".theme");
+      const syncTheme = () => {
+        const dark = root.dataset.theme === "dark";
+        themeBtn.setAttribute("aria-pressed", String(dark));
+        themeBtn.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
+      };
+      const flipTheme = () => {
+        root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+        try { localStorage.setItem("theme", root.dataset.theme); } catch {}
+        syncTheme();
+        document.dispatchEvent(new Event("themechange"));
+      };
+      themeBtn.addEventListener("click", flipTheme);
+      syncTheme();
+
+      // ── Link rings: a press sweeps the ring to orange (and back on the next press) ──
+      for (const a of document.querySelectorAll("a.ring")) a.addEventListener("click", () => a.classList.toggle("on"));
+
+      // ── Relative times stay accurate between rebuilds ──
+      const rtf = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+      const ago = (iso) => {
+        let v = (new Date(iso) - Date.now()) / 1000;
+        for (const [n, unit] of [[60, "second"], [60, "minute"], [24, "hour"], [7, "day"], [4.345, "week"], [12, "month"], [Infinity, "year"]]) {
+          if (Math.abs(v) < n) return rtf.format(Math.round(v), unit); v /= n;
+        }
+      };
+      for (const el of document.querySelectorAll("time[data-ago]")) {
+        const iso = el.getAttribute("datetime");
+        if (iso) { el.title = new Date(iso).toLocaleString(); el.textContent = ago(iso); }
+      }
+
+      // Show the right shortcut for the visitor's keyboard.
+      if (!/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)) for (const k of document.querySelectorAll(".kbd-btn kbd")) k.textContent = "Ctrl K";
+
+      // ── Command palette ──
+      const dlg = document.querySelector(".cmdk");
+      const input = dlg.querySelector("input");
+      const list = dlg.querySelector(".cmdk-list");
+      const icons = document.getElementById("cmdk-icons").content;
+      let shown = [], sel = 0;
+      const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      const draw = () => {
+        const q = input.value.trim().toLowerCase();
+        shown = paletteItems.filter((it) => !q || it.label.toLowerCase().includes(q) || it.group.toLowerCase().includes(q));
+        sel = Math.min(sel, Math.max(shown.length - 1, 0));
+        let html = "", last = "";
+        shown.forEach((it, i) => {
+          if (it.group !== last) { html += `<li class="cmdk-group" role="presentation">${esc(it.group)}</li>`; last = it.group; }
+          const ic = icons.querySelector(".i-" + it.icon)?.outerHTML ?? "";
+          html += `<li class="cmdk-item" role="option" id="cmdk-${i}" data-i="${i}" aria-selected="${i === sel}">${ic}<span>${esc(it.label)}</span><kbd>↵</kbd></li>`;
+        });
+        list.innerHTML = html || `<li class="cmdk-empty">No matches. Try a project name or "theme".</li>`;
+        list.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
+      };
+      const run = (it) => {
+        if (!it) return;
+        dlg.close();
+        if (it.action === "theme") return flipTheme();
+        if (it.action === "copy-email") {
+          navigator.clipboard?.writeText(email).then(() => toast("Email address copied"), () => toast(email));
+          return;
+        }
+        if (/^https?:/.test(it.href)) window.location.href = it.href; else window.location.assign(it.href);
+      };
+      const open = () => { input.value = ""; sel = 0; draw(); dlg.showModal(); input.focus(); };
+      for (const b of document.querySelectorAll("[data-open-cmdk]")) b.addEventListener("click", open);
+      document.addEventListener("keydown", (e) => {
+        const typing = /INPUT|TEXTAREA/.test(document.activeElement?.tagName);
+        if ((e.key === "k" && (e.metaKey || e.ctrlKey)) || (e.key === "/" && !typing && !dlg.open)) { e.preventDefault(); dlg.open ? dlg.close() : open(); }
+      });
+      input.addEventListener("input", () => { sel = 0; draw(); });
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowDown") { e.preventDefault(); sel = (sel + 1) % Math.max(shown.length, 1); draw(); }
+        if (e.key === "ArrowUp") { e.preventDefault(); sel = (sel - 1 + shown.length) % Math.max(shown.length, 1); draw(); }
+        if (e.key === "Enter") { e.preventDefault(); run(shown[sel]); }
+      });
+      list.addEventListener("click", (e) => { const li = e.target.closest(".cmdk-item"); if (li) run(shown[Number(li.dataset.i)]); });
+      list.addEventListener("mousemove", (e) => { const li = e.target.closest(".cmdk-item"); if (li && Number(li.dataset.i) !== sel) { sel = Number(li.dataset.i); draw(); } });
+      dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+    }
+  </script>
+</body>
+</html>

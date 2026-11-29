@@ -1,0 +1,55 @@
+{
+  "generatedAt": "2026-11-29T19:51:45.000Z",
+  "sample": false,
+  "sources": [
+    {
+      "id": "substack",
+      "label": "Substack",
+      "kind": "writing",
+      "status": "ok",
+      "count": 1,
+      "fetchedAt": "2026-11-29T19:51:45.000Z",
+      "newest": "2026-07-29T16:26:45.000Z",
+      "error": null
+    },
+    {
+      "id": "github",
+      "label": "GitHub",
+      "kind": "code",
+      "status": "ok",
+      "count": 1,
+      "fetchedAt": "2026-11-29T19:51:45.000Z",
+      "newest": "2026-11-04T05:45:17Z",
+      "error": null
+    }
+  ],
+  "items": [
+    {
+      "title": "nyc-sba-lending-analysis",
+      "url": "https://github.com/Ejmckenney11/nyc-sba-lending-analysis",
+      "date": "2026-11-04T05:45:17Z",
+      "summary": "Analysis of public SBA 504 loan data to find underserved NYC boroughs and zip codes, and how lending has shifted over time.",
+      "meta": {
+        "language": "Python",
+        "stars": 0,
+        "topics": [],
+        "homepage": null,
+        "isProject": false
+      },
+      "id": "github-0-2026-11-04T05:45:17Z",
+      "source": "github",
+      "sourceLabel": "GitHub",
+      "kind": "code"
+    },
+    {
+      "title": "The AI Infrastructure Thesis: Why the Real Bottleneck Isn't the Model",
+      "url": "https://elijahjmckenney.substack.com/p/the-ai-infrastructure-thesis-why",
+      "date": "2026-07-29T16:26:45.000Z",
+      "summary": "A 2026 investment thesis on the physical constraints behind the AI buildout",
+      "id": "substack-0-2026-07-29T16:26:45.000Z",
+      "source": "substack",
+      "sourceLabel": "Substack",
+      "kind": "writing"
+    }
+  ]
+}

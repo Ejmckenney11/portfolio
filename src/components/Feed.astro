@@ -1,0 +1,109 @@
+---
+// One merged timeline of everything fetched: writing, code and forum posts.
+// Filtering happens in the browser; the full list is in the HTML, so it also
+// works without JavaScript and is readable by search engines.
+import feed from "../data/feed.json";
+import { fmtDate, kindLabel } from "../lib/util";
+import Icon from "./Icon.astro";
+const iconFor: Record<string, any> = { writing: "newsletter", code: "code", forum: "forum" };
+
+interface Props { initial?: number; id?: string; kind?: string }
+const { initial = 8, id = "latest", kind = "all" } = Astro.props;
+type Item = { id: string; source: string; sourceLabel: string; kind: string; title: string; url: string; date: string; summary?: string; sample?: boolean; meta?: { language?: string; stars?: number; isProject?: boolean } };
+const items = feed.items as Item[];
+const kinds = ["writing", "code", "forum"].filter((k) => items.some((i) => i.kind === k));
+const sourceLabels = Object.fromEntries(items.map((i) => [i.source, i.sourceLabel]));
+---
+<div class="feed" id={id} data-initial={initial} data-kind={kind}>
+  <div class="feed-bar">
+    <div class="chips" role="group" aria-label="Filter by type">
+      <button type="button" class="chip" data-kind="all" aria-pressed={String(kind === "all")}>All</button>
+      {kinds.map((k) => <button type="button" class="chip" data-kind={k} aria-pressed={String(kind === k)}>{kindLabel[k]}</button>)}
+    </div>
+    <button type="button" class="chip source-chip" hidden aria-label="Clear source filter"></button>
+  </div>
+
+  {items.length === 0 ? (
+    <p class="empty">Nothing here yet. Add a source in <code>site.config.mjs</code> and run <code>npm run feeds</code>.</p>
+  ) : (
+    <ol class="items">
+      {items.map((it) => (
+        <li class="item" data-kind={it.kind} data-source={it.source}>
+          <time class="when num" datetime={it.date}>{fmtDate(it.date)}</time>
+          <div class="body">
+            <h3><a href={it.url}>{it.title}</a></h3>
+            {it.summary && <p class="sum">{it.summary}</p>}
+            <p class="src small">
+              <Icon name={iconFor[it.kind] ?? "file"} size={15} />
+              <span>{[it.sourceLabel, it.meta?.language, it.meta?.isProject && "featured project"].filter(Boolean).join(", ")}</span>
+              {it.sample && <> <span class="sample-tag">Sample</span></>}
+            </p>
+          </div>
+        </li>
+      ))}
+    </ol>
+  )}
+  <p class="none small" hidden>No items from this source yet.</p>
+  <button type="button" class="btn ghost more" hidden>Show all</button>
+</div>
+
+<script define:vars={{ sourceLabels, feedId: id }} is:inline>
+  {
+    const root = document.getElementById(feedId);
+    const initial = Number(root.dataset.initial);
+    const rows = [...root.querySelectorAll(".item")];
+    const chips = [...root.querySelectorAll(".chip[data-kind]")];
+    const srcChip = root.querySelector(".source-chip");
+    const more = root.querySelector(".more");
+    const none = root.querySelector(".none");
+    const state = { kind: root.dataset.kind || "all", source: null, expanded: false };
+
+    const render = () => {
+      const match = rows.filter((r) => (state.kind === "all" || r.dataset.kind === state.kind) && (!state.source || r.dataset.source === state.source));
+      const show = state.expanded || state.source ? match : match.slice(0, initial);
+      for (const r of rows) r.hidden = !show.includes(r);
+      more.hidden = show.length >= match.length;
+      more.textContent = `Show all ${match.length}`;
+      none.hidden = match.length > 0;
+      for (const c of chips) c.setAttribute("aria-pressed", String(c.dataset.kind === state.kind));
+      srcChip.hidden = !state.source;
+      if (state.source) srcChip.textContent = `${sourceLabels[state.source] ?? state.source} only  ✕`;
+      for (const b of document.querySelectorAll("button.ln-src[data-source]")) b.setAttribute("aria-pressed", String(b.dataset.source === state.source));
+      document.dispatchEvent(new Event("filterchange"));
+    };
+
+    for (const c of chips) c.addEventListener("click", () => { state.kind = c.dataset.kind; state.source = null; render(); });
+    srcChip.addEventListener("click", () => { state.source = null; render(); });
+    more.addEventListener("click", () => { state.expanded = true; render(); });
+
+    // The lineage diagram's source buttons filter this list.
+    for (const b of document.querySelectorAll("button.ln-src[data-source]")) {
+      b.addEventListener("click", () => {
+        state.source = state.source === b.dataset.source ? null : b.dataset.source;
+        state.kind = "all";
+        render();
+        if (state.source) root.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+      });
+    }
+    render();
+  }
+</script>
+
+<style>
+  .feed-bar { display: flex; flex-wrap: wrap; gap: 10px 16px; justify-content: space-between; margin-bottom: 8px; }
+  .source-chip { border-color: var(--hot); color: var(--ink); }
+  .source-chip::before { background: var(--hot); }
+  .items { list-style: none; margin: 0; padding: 0; }
+  .item { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 4px 24px; padding: 18px 0; border-bottom: 1px solid var(--rule); }
+  .item[hidden] { display: none; }
+  .when { font-size: 13px; color: var(--muted); padding-top: 4px; }
+  .item h3 { font-size: 19px; line-height: 1.3; letter-spacing: -0.015em; }
+  .item h3 a { text-decoration: none; }
+  .item h3 a:hover { color: var(--purple); }
+  .sum { margin: 6px 0 0; color: var(--muted); max-width: 68ch; }
+  .src { margin: 8px 0 0; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .src :global(.icon) { color: var(--purple); }
+  .more { margin-top: 20px; }
+  .none, .empty { padding: 20px 0; }
+  @media (max-width: 600px) { .item { grid-template-columns: minmax(0, 1fr); } }
+</style>

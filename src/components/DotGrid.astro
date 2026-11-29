@@ -1,0 +1,68 @@
+---
+// Option B: a page-wide dot grid that reacts to the cursor.
+// Dots near the pointer grow and turn purple; a click sends an orange ripple
+// outward (the site's state rule: purple = attention, orange = action).
+// Static, faint grid when reduced motion is on; ripples on tap for touch screens.
+---
+<canvas class="dotgrid" aria-hidden="true"></canvas>
+
+<style>
+  .dotgrid { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: -1; pointer-events: none; }
+</style>
+
+<script is:inline>
+  {
+    const cv = document.querySelector(".dotgrid");
+    const ctx = cv.getContext("2d");
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const GAP = 26, RADIUS = 150;
+    let W = 0, H = 0, dpr = 1, colors = {}, mouse = { x: -999, y: -999, on: false }, ripples = [], raf = 0;
+
+    const readColors = () => {
+      const cs = getComputedStyle(document.documentElement);
+      const probe = (v) => { const d = document.createElement("i"); d.style.color = `var(${v})`; document.body.appendChild(d); const c = getComputedStyle(d).color; d.remove(); return c.match(/[\d.]+/g).slice(0, 3).map(Number); };
+      colors = { base: probe("--idle"), purple: probe("--purple"), hot: probe("--hot") };
+    };
+    const size = () => {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = innerWidth; H = innerHeight;
+      cv.width = W * dpr; cv.height = H * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      paint();
+    };
+    const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+
+    function paint(now = performance.now()) {
+      ctx.clearRect(0, 0, W, H);
+      ripples = ripples.filter((r) => now - r.t < 1100);
+      const ox = (W % GAP) / 2, oy = (H % GAP) / 2;
+      for (let y = oy; y < H; y += GAP) {
+        for (let x = ox; x < W; x += GAP) {
+          let r = 0.9, a = 0.32, col = colors.base;
+          if (mouse.on) {
+            const d = Math.hypot(x - mouse.x, y - mouse.y);
+            if (d < RADIUS) { const k = 1 - d / RADIUS; r += k * 1.2; a += k * 0.4; col = mix(colors.base, colors.purple, Math.min(1, k * 1.6)); }
+          }
+          for (const rp of ripples) {
+            const age = (now - rp.t) / 1100, front = age * 320;
+            const band = Math.abs(Math.hypot(x - rp.x, y - rp.y) - front);
+            if (band < 26) { const k = (1 - band / 26) * (1 - age); r += k * 2; a = Math.min(1, a + k); col = mix(col, colors.hot, k); }
+          }
+          ctx.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},${Math.min(a, 1)})`;
+          ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      raf = ripples.length ? requestAnimationFrame(paint) : 0;
+    }
+    const kick = () => { if (!raf) raf = requestAnimationFrame(paint); };
+
+    readColors(); size();
+    addEventListener("resize", size);
+    document.addEventListener("themechange", () => { readColors(); paint(); });
+    if (!reduce) {
+      addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") { mouse = { x: e.clientX, y: e.clientY, on: true }; kick(); } }, { passive: true });
+      document.addEventListener("pointerleave", () => { mouse.on = false; kick(); });
+      addEventListener("pointerdown", (e) => { ripples.push({ x: e.clientX, y: e.clientY, t: performance.now() }); kick(); }, { passive: true });
+    }
+  }
+</script>

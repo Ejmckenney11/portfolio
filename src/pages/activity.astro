@@ -1,0 +1,72 @@
+---
+import Base from "../layouts/Base.astro";
+import Feed from "../components/Feed.astro";
+import Lineage from "../components/Lineage.astro";
+import feed from "../data/feed.json";
+import { freshness } from "../../site.config.mjs";
+import { statusOf, statusWord, fmtDate, kindLabel, type SourceHealth } from "../lib/util";
+
+const sources = (feed.sources as SourceHealth[]).map((s) => ({ ...s, st: statusOf(s, freshness.warnAfterHours) }));
+---
+<Base title="Writing" description="Everything Elijah McKenney has published or shipped recently, pulled automatically from Substack, GitHub and forums.">
+  <section class="band">
+    <div class="wrap">
+      <h1>Writing</h1>
+      <p class="lede">Everything I publish, pulled in automatically from Substack and GitHub. New posts appear here within a few hours.</p>
+      <div class="lineage-wrap"><Lineage /></div>
+      <Feed initial={1000} id="all" />
+    </div>
+  </section>
+
+  <section class="band" id="health">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Feed health</h2>
+        <span class="small">Last run <time data-ago datetime={feed.generatedAt}>{feed.generatedAt}</time></span>
+      </div>
+      <p class="intro">The site checks every source on a schedule, the same way I'd monitor a production pipeline. If a source fails, the site keeps its last good data and flags it here instead of going blank.</p>
+      <div class="scroll">
+        <table class="stack">
+          <thead>
+            <tr><th scope="col">Source</th><th scope="col">Type</th><th scope="col">Status</th><th scope="col" class="r">Items</th><th scope="col">Newest item</th><th scope="col">Last successful fetch</th></tr>
+          </thead>
+          <tbody>
+            {sources.map((s) => (
+              <tr class={`s-${s.st}`}>
+                <td data-l="Source"><strong>{s.label}</strong></td>
+                <td data-l="Type">{kindLabel[s.kind]}</td>
+                <td data-l="Status"><span class="st"><span class="dot" aria-hidden="true"></span>{statusWord[s.st]}</span>{s.error && <span class="err small">{s.error}</span>}</td>
+                <td data-l="Items" class="r num">{s.count}</td>
+                <td data-l="Newest item" class="num">{fmtDate(s.newest)}</td>
+                <td data-l="Last successful fetch" class="num">{s.fetchedAt ? <time data-ago datetime={s.fetchedAt}>{fmtDate(s.fetchedAt)}</time> : "Never"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="small legend">A fetch older than {freshness.warnAfterHours} hours is marked stale, which means the scheduled job has stopped running.</p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  h1 { font-size: clamp(32px, 4.6vw, 50px); }
+  .lede { font-size: 18.5px; color: var(--muted); max-width: 62ch; margin: 16px 0 28px; }
+  .intro { max-width: 66ch; }
+  .lineage-wrap { margin: 8px 0 48px; padding: 24px; background: color-mix(in srgb, var(--surface) 80%, transparent); border: 1px solid var(--rule); border-radius: 20px; }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; border-top: 1px solid var(--rule); }
+  th { text-align: left; font-weight: 500; font-size: 13.5px; color: var(--muted); padding: 10px 12px 10px 0; border-bottom: 1px solid var(--rule); }
+  td { padding: 12px 12px 12px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  .r { text-align: right; }
+  .st { display: inline-flex; align-items: center; gap: 8px; }
+  .err { display: block; color: var(--err); margin-top: 2px; }
+  .legend { margin-top: 12px; }
+  @media (max-width: 640px) {
+    table { font-size: 14px; }
+    .stack thead { display: none; }
+    .stack tr { display: grid; padding-block: 10px; border-bottom: 1px solid var(--rule); }
+    .stack td { display: flow-root; border: 0; padding: 3px 0 3px 9em; text-align: start; }
+    .stack td::before { content: attr(data-l); float: inline-start; width: 8.5em; margin-inline-start: -9em; color: var(--muted); font-size: 13px; }
+  }
+</style>

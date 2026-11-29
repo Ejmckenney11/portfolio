@@ -1,0 +1,249 @@
+---
+// Home: two columns. The left column (who I am, where to go, what's live)
+// stays put while the right column scrolls through About, Projects and Writing.
+// Resume-level detail lives on /resume/.
+import Base from "../layouts/Base.astro";
+import Icon from "../components/Icon.astro";
+import { projects } from "../data/projects";
+import { site, freshness } from "../../site.config.mjs";
+import feed from "../data/feed.json";
+import { fmtDate, statusOf, statusWord, type SourceHealth } from "../lib/util";
+
+type Item = { id: string; source: string; sourceLabel: string; kind: string; title: string; url: string; date: string; summary?: string; meta?: { language?: string | null } };
+const items = feed.items as Item[];
+const personal = projects.filter((p) => p.type === "personal");
+const caseRepos = new Set(projects.map((p) => p.repo).filter(Boolean));
+const repos = items.filter((i) => i.source === "github" && !caseRepos.has(i.url)).slice(0, 4);
+const writing = items.filter((i) => i.kind === "writing").slice(0, 5);
+const sources = (feed.sources as SourceHealth[]).map((s) => ({ ...s, st: statusOf(s, freshness.warnAfterHours) }));
+const iconFor: Record<string, any> = { writing: "newsletter", code: "code", forum: "forum" };
+const year = (iso: string) => new Date(iso).getUTCFullYear();
+const sections = [
+  { id: "about", label: "About" },
+  { id: "projects", label: "Projects" },
+  { id: "writing", label: "Writing" },
+];
+---
+<Base>
+  <div class="wrap split">
+    <aside class="left">
+      <div>
+        <h1>{site.name}</h1>
+        <p class="role">Data analyst, AI and data governance</p>
+        <p class="tag">I make financial data and AI systems trustworthy.</p>
+        <nav class="spy" aria-label="On this page">
+          {sections.map((s) => <a href={`#${s.id}`} data-spy={s.id}><span class="spy-line" aria-hidden="true"></span>{s.label}</a>)}
+          <a href="resume/"><span class="spy-line" aria-hidden="true"></span>Resume</a>
+        </nav>
+      </div>
+
+      <div class="left-foot">
+        <div class="live">
+          <p class="live-h"><span class="pulse" aria-hidden="true"></span>Live feeds <span class="small">updated <time data-ago datetime={feed.generatedAt}>{fmtDate(feed.generatedAt)}</time></span></p>
+          <ul>
+            {sources.map((s) => (
+              <li>
+                <a class={`live-row s-${s.st}`} href={s.kind === "code" ? "#projects" : "#writing"} title={statusWord[s.st]}>
+                  <Icon name={iconFor[s.kind] ?? "file"} size={16} />
+                  <span class="live-name">{s.label}</span>
+                  <span class="dot" aria-hidden="true"></span>
+                  <span class="num">{s.count}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div class="socials">
+          {site.links.substack && <a class="ring" href={site.links.substack} aria-label="Substack" title="Substack"><Icon name="newsletter" /></a>}
+          <a class="ring" href={site.links.github} aria-label="GitHub" title="GitHub"><Icon name="code" /></a>
+          <a class="ring" href={site.links.linkedin} aria-label="LinkedIn" title="LinkedIn"><Icon name="briefcase" /></a>
+          <a class="ring" href={`mailto:${site.email}`} aria-label={`Email ${site.email}`} title="Email"><Icon name="mail" /></a>
+        </div>
+      </div>
+    </aside>
+
+    <div class="right">
+      <section id="about" aria-label="About">
+        <h2 class="sec-h">About</h2>
+        <p>At a top-10 US bank, I help run <strong>Fifth Third's AI and data governance program</strong>. That means tracking how data and AI are used across the organization, automating controls with modern data/AI tools and frameworks, and assessing the risks that come with both. I'm equally comfortable building automated controls and pipelines as I am presenting to business stakeholders, explaining what the data says and what to do about it.</p>
+        <p>Always open to conversations about data, AI, governance, and the technology shifts reshaping industries.</p>
+
+        <div class="contact-card">
+          <div class="cc-text">
+            <p class="cc-h">Let's talk</p>
+            <a class="cc-mail" href={`mailto:${site.email}`}>{site.email}</a>
+          </div>
+          <div class="cc-actions">
+            <a class="btn" href={`mailto:${site.email}`}><Icon name="mail" size={17} />Email me</a>
+            <button type="button" class="ring copy-email" data-email={site.email} aria-label="Copy email address" title="Copy email address"><Icon name="copy" size={18} /></button>
+            <a class="ring" href={site.links.linkedin} aria-label="Message me on LinkedIn" title="LinkedIn"><Icon name="briefcase" size={18} /></a>
+          </div>
+        </div>
+      </section>
+
+      <section id="projects" aria-label="Projects">
+        <h2 class="sec-h">Projects</h2>
+        <ol class="list">
+          {personal.map((p) => (
+            <li>
+              <a class="entry" href={`work/${p.slug}/`}>
+                <div class="e-side">
+                  {p.figure ? <><span class="e-fig">{p.figure.value}</span><span class="e-figl">{p.figure.label}</span></> : <span class="num small">{p.period}</span>}
+                </div>
+                <div class="e-main">
+                  <h3>{p.title} <Icon name="arrow" size={16} class="e-arrow" /></h3>
+                  <p>{p.summary}</p>
+                  <ul class="tags">{p.stack.map((t) => <li>{t}</li>)}</ul>
+                </div>
+              </a>
+            </li>
+          ))}
+          {repos.map((r) => (
+            <li>
+              <a class="entry compact" href={r.url}>
+                <div class="e-side"><span class="num small">{fmtDate(r.date)}</span></div>
+                <div class="e-main">
+                  <h3><Icon name="code" size={16} class="e-kind" />{r.title} <Icon name="arrow" size={16} class="e-arrow" /></h3>
+                  {r.summary && <p>{r.summary}</p>}
+                  {r.meta?.language && <ul class="tags"><li>{r.meta.language}</li></ul>}
+                </div>
+              </a>
+            </li>
+          ))}
+        </ol>
+        <p class="more"><a href={site.links.github}>All repositories on GitHub</a><a href="resume/">Work case studies on the resume</a></p>
+      </section>
+
+      <section id="writing" aria-label="Writing">
+        <h2 class="sec-h">Writing</h2>
+        <ol class="list">
+          {writing.map((w) => (
+            <li>
+              <a class="entry compact" href={w.url}>
+                <div class="e-side"><span class="num small">{year(w.date)}</span></div>
+                <div class="e-main">
+                  <h3>{w.title} <Icon name="arrow" size={16} class="e-arrow" /></h3>
+                  {w.summary && <p>{w.summary}</p>}
+                  <p class="e-src small"><Icon name={iconFor[w.kind] ?? "file"} size={14} />{w.sourceLabel}</p>
+                </div>
+              </a>
+            </li>
+          ))}
+        </ol>
+        {site.links.substack && (
+          <div class="subscribe">
+            <span class="ring" aria-hidden="true"><Icon name="newsletter" /></span>
+            <p><strong>New posts by email.</strong> <span class="small">Essays on AI infrastructure and data.</span></p>
+            <a class="btn" href={`${site.links.substack}/subscribe`}>Subscribe</a>
+          </div>
+        )}
+        <p class="more"><a href="activity/">All writing, and the live feed status</a></p>
+      </section>
+
+      <p class="colophon small">Built with Astro and updated every six hours by GitHub Actions. Every post and repo on this page was pulled in automatically.</p>
+    </div>
+  </div>
+</Base>
+
+<style>
+  .split { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: clamp(32px, 6vw, 96px); }
+  .left { position: sticky; top: 68px; height: calc(100vh - 68px); display: flex; flex-direction: column; justify-content: space-between; padding-block: clamp(48px, 9vh, 96px) 40px; }
+  .left h1 { font-size: clamp(38px, 4.4vw, 54px); letter-spacing: -0.045em; line-height: 1; }
+  .role { font-size: 19px; font-weight: 500; margin: 14px 0 10px; }
+  .tag { color: var(--muted); max-width: 30ch; margin-bottom: 0; }
+
+  .spy { display: grid; gap: 2px; margin-top: clamp(28px, 6vh, 56px); justify-items: start; }
+  .spy a { display: inline-flex; align-items: center; gap: 14px; padding: 9px 0; font-size: 13px; font-weight: 600; letter-spacing: .02em; color: var(--muted); text-decoration: none; }
+  .spy-line { width: 32px; height: 1.5px; background: var(--idle); transition: width .3s var(--ease), background-color .3s var(--ease); }
+  .spy a:hover { color: var(--ink); }
+  .spy a:hover .spy-line { width: 56px; background: var(--purple); }
+  .spy a.active { color: var(--ink); }
+  .spy a.active .spy-line { width: 64px; background: var(--hot); }
+
+  .left-foot { display: grid; gap: 22px; }
+  .live { background: color-mix(in srgb, var(--surface) 85%, transparent); border: 1px solid var(--rule); border-radius: 16px; padding: 12px 14px; max-width: 320px; }
+  .live-h { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 13.5px; font-weight: 600; margin: 0 0 6px; }
+  .live-h .small { font-weight: 400; font-size: 12.5px; }
+  .live ul { list-style: none; margin: 0; padding: 0; }
+  .live-row { display: flex; align-items: center; gap: 10px; padding: 6px 4px; border-radius: 8px; text-decoration: none; font-size: 14px; color: var(--ink); }
+  .live-row:hover { background: var(--purple-soft); color: var(--ink); }
+  .live-row :global(.icon) { color: var(--purple); }
+  .live-name { flex: 1; }
+  .live-row .num { font-size: 12.5px; color: var(--muted); }
+  .pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--hot); animation: pulse 2.4s var(--ease) infinite; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--hot) 60%, transparent); } 70%, 100% { box-shadow: 0 0 0 8px transparent; } }
+  .socials { display: flex; gap: 10px; }
+
+  .right { padding-block: clamp(48px, 9vh, 96px) 64px; }
+  .right section { scroll-margin-top: 92px; margin-bottom: clamp(72px, 12vh, 128px); }
+  .sec-h { font-size: 13px; font-weight: 600; letter-spacing: .02em; color: var(--muted); margin-bottom: 22px; }
+  #about p { font-size: 17px; color: var(--muted); max-width: 62ch; }
+  #about strong { color: var(--ink); font-weight: 500; }
+  .contact-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 20px; margin-top: 28px; padding: 18px 18px 18px 22px; background: color-mix(in srgb, var(--surface) 92%, transparent); border: 1px solid var(--rule); border-radius: 18px; box-shadow: 0 18px 40px -32px rgb(106 63 214 / .6); }
+  .cc-h { font-size: 17px; font-weight: 600; letter-spacing: -0.015em; color: var(--ink); margin: 0 0 2px; }
+  .cc-mail { font-size: 15px; color: var(--muted); text-decoration: none; overflow-wrap: anywhere; }
+  .cc-mail:hover { color: var(--purple); }
+  .cc-actions { display: flex; align-items: center; gap: 10px; }
+
+  .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .list:hover .entry:not(:hover) { opacity: .5; }
+  .entry { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: 6px 24px; padding: 18px; margin-inline: -18px; border-radius: 14px; border: 1px solid transparent; text-decoration: none; color: var(--ink); transition: background-color .25s, border-color .25s, opacity .25s; }
+  .entry:hover { background: color-mix(in srgb, var(--surface) 92%, transparent); border-color: var(--rule); color: var(--ink); box-shadow: 0 18px 40px -30px rgb(106 63 214 / .5); }
+  .e-side { display: flex; flex-direction: column; gap: 2px; padding-top: 3px; }
+  .e-fig { font-size: 19px; font-weight: 600; letter-spacing: -0.03em; color: var(--purple); line-height: 1.15; }
+  .e-figl { font-size: 12px; line-height: 1.35; color: var(--muted); }
+  .e-main h3 { font-size: 17.5px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.3; }
+  .e-main h3 :global(.icon) { display: inline-block; vertical-align: -2px; margin-left: 4px; }
+  .e-main h3 :global(.e-kind) { margin: 0 8px 0 0; }
+  .e-main p { margin: 8px 0 0; font-size: 15px; color: var(--muted); }
+  :global(.e-arrow) { color: var(--purple); transition: transform .25s var(--ease), color .25s; }
+  :global(.e-kind) { color: var(--purple); }
+  .entry:hover h3 { color: var(--purple); }
+  .entry:hover :global(.e-arrow) { color: var(--hot); transform: translate(3px, -3px); }
+  .tags { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .tags li { font-size: 12.5px; font-weight: 500; color: var(--purple); background: var(--purple-soft); padding: 3px 10px; border-radius: 999px; }
+  .e-src { display: flex; align-items: center; gap: 6px; }
+  .e-src :global(.icon) { color: var(--purple); }
+  .more { display: flex; flex-wrap: wrap; gap: 6px 24px; margin-top: 22px; font-size: 14.5px; font-weight: 500; }
+  .more a { text-decoration-color: var(--hot); }
+  .subscribe { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-top: 18px; padding: 14px 16px; background: color-mix(in srgb, var(--surface) 90%, transparent); border: 1px solid var(--rule); border-radius: 16px; }
+  .subscribe p { flex: 1 1 200px; margin: 0; }
+  .colophon { max-width: 50ch; }
+
+  @media (max-width: 1000px) {
+    .split { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .left { position: static; height: auto; padding-bottom: 8px; gap: 28px; }
+    .spy { display: none; }
+    .right { padding-top: 40px; }
+  }
+  @media (max-width: 560px) {
+    .entry { grid-template-columns: minmax(0, 1fr); }
+    .e-side { flex-direction: row; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  }
+</style>
+
+<script is:inline>
+  {
+    // Scroll-spy: the nav line for the section you're reading turns orange.
+    const links = [...document.querySelectorAll(".spy a[data-spy]")];
+    const set = (id) => links.forEach((a) => a.classList.toggle("active", a.dataset.spy === id));
+    const spyIO = new IntersectionObserver((entries) => {
+      const vis = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+      if (vis[0]) set(vis[0].target.id);
+    }, { rootMargin: "-30% 0px -55% 0px" });
+    for (const a of links) { const s = document.getElementById(a.dataset.spy); if (s) spyIO.observe(s); }
+    set("about");
+
+    // Copy email: the ring sweeps to orange to confirm, then resets.
+    const copyBtn = document.querySelector(".copy-email");
+    copyBtn?.addEventListener("click", async () => {
+      const email = copyBtn.dataset.email;
+      let ok = false;
+      try { await navigator.clipboard.writeText(email); ok = true; } catch {}
+      copyBtn.classList.add("on");
+      const t = document.querySelector(".toast");
+      if (t) { t.textContent = ok ? "Email address copied" : email; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 1800); }
+      setTimeout(() => copyBtn.classList.remove("on"), 1600);
+    });
+  }
+</script>

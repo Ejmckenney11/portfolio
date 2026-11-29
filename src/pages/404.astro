@@ -1,0 +1,42 @@
+---
+// GitHub Pages serves this for any URL that doesn't exist.
+// Links are root-absolute because the page can appear at any path.
+import Base from "../layouts/Base.astro";
+import Icon from "../components/Icon.astro";
+import { projects } from "../data/projects";
+const featured = projects.filter((p) => p.type === "personal").slice(0, 2);
+---
+<Base title="Page not found" absolute noindex description="This page doesn't exist.">
+  <section class="band">
+    <div class="wrap nf">
+      <p class="code num" aria-hidden="true">404</p>
+      <h1>This page isn't in the pipeline.</h1>
+      <p class="lede">The link may be old, or the address has a typo. Old links from the previous version of this site no longer work.</p>
+      <div class="actions">
+        <a class="btn" href="/"><Icon name="globe" size={17} />Go to the home page</a>
+        <button type="button" class="btn ghost" data-open-cmdk><Icon name="search" size={17} />Search the site</button>
+      </div>
+      <div class="try">
+        <p class="small">Or try one of these</p>
+        <ul>
+          {featured.map((p) => <li><a href={`/work/${p.slug}/`}><Icon name="layers" size={16} />{p.title}</a></li>)}
+          <li><a href="/activity/"><Icon name="newsletter" size={16} />Writing</a></li>
+          <li><a href="/resume/"><Icon name="file" size={16} />Resume</a></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .nf { max-width: 760px; padding-block: clamp(24px, 6vh, 72px); }
+  .code { font-size: clamp(64px, 12vw, 120px); font-weight: 500; line-height: 1; margin: 0 0 12px; background: linear-gradient(135deg, var(--purple), var(--hot)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  h1 { font-size: clamp(30px, 4.4vw, 46px); letter-spacing: -0.04em; }
+  .lede { font-size: 18px; color: var(--muted); max-width: 54ch; margin: 16px 0 28px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .try { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--rule); }
+  .try ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 4px; }
+  .try a { display: inline-flex; align-items: center; gap: 10px; padding: 8px 0; text-decoration: none; font-weight: 500; }
+  .try a :global(.icon) { color: var(--purple); }
+  .try a:hover :global(.icon) { color: var(--hot); }
+</style>

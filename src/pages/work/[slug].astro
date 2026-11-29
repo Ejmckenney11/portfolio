@@ -1,0 +1,121 @@
+---
+import Base from "../../layouts/Base.astro";
+import { projects } from "../../data/projects";
+import Icon from "../../components/Icon.astro";
+
+export function getStaticPaths() {
+  return projects.map((p) => ({ params: { slug: p.slug }, props: { p } }));
+}
+const { p } = Astro.props;
+const i = projects.findIndex((x) => x.slug === p.slug);
+const same = projects.filter((x) => x.type === p.type);
+const next = same[(same.findIndex((x) => x.slug === p.slug) + 1) % same.length];
+---
+<Base title={p.title} description={p.summary}>
+  <article class="band">
+    <div class="wrap cs">
+      <p class="small"><a href={p.type === "personal" ? "../../#projects" : "../../resume/"}>{p.type === "personal" ? "Projects" : "Resume"}</a></p>
+      <h1>{p.title}</h1>
+      <p class="lede">{p.summary}</p>
+      {p.draft && <p class="draft"><span class="sample-tag">Draft</span> This case study is a placeholder. Fill it in from <code>src/data/projects.ts</code>.</p>}
+
+      {p.dashboard && (
+        <div class="dash" data-embed={p.dashboard.embed}>
+          <div class="dash-bar">
+            <span class="ring" aria-hidden="true"><Icon name="chart" /></span>
+            <div class="dash-t"><strong>Explore the interactive dashboard</strong><span class="small">{p.dashboard.title}, on Tableau Public</span></div>
+            <div class="dash-actions">
+              <button type="button" class="btn dash-load">Load it here</button>
+              <a class="btn ghost" href={p.dashboard.url}>Open in Tableau</a>
+            </div>
+          </div>
+          <div class="dash-frame" hidden></div>
+        </div>
+      )}
+
+      <div class="cs-grid">
+        <div class="cs-body">
+          <h2>The problem</h2>
+          <p>{p.problem}</p>
+          <h2>What I did</h2>
+          <ul>{p.approach.map((a) => <li>{a}</li>)}</ul>
+          <h2>{p.type === "personal" ? "What I found" : "What changed"}</h2>
+          <ul>{p.outcome.map((o) => <li>{o}</li>)}</ul>
+          {p.caveats && p.caveats.length > 0 && (
+            <>
+              <h2>What this can't tell you</h2>
+              <ul class="caveats">{p.caveats.map((c) => <li>{c}</li>)}</ul>
+            </>
+          )}
+          {p.links && p.links.length > 0 && (
+            <p class="links">{p.links.map((l) => <a class="btn ghost" href={l.url}>{l.label}</a>)}</p>
+          )}
+        </div>
+        <aside class="cs-facts">
+          {p.figure && (
+            <div class="fact big"><span class="num">{p.figure.value}</span><span class="small">{p.figure.label}</span></div>
+          )}
+          <dl>
+            <div><dt>Where</dt><dd>{p.org}</dd></div>
+            <div><dt>When</dt><dd class="num">{p.period}</dd></div>
+            <div><dt>Role</dt><dd>{p.role}</dd></div>
+            <div><dt>Tools and methods</dt><dd>{p.stack.join(", ")}</dd></div>
+          </dl>
+        </aside>
+      </div>
+
+      <p class="next small">Next case study: <a href={`../${next.slug}/`}>{next.title}</a></p>
+    </div>
+  </article>
+</Base>
+
+<script is:inline>
+  {
+    // Loads the dashboard only when asked: Tableau is heavy, so the page stays fast.
+    const dash = document.querySelector(".dash");
+    const btn = dash?.querySelector(".dash-load");
+    btn?.addEventListener("click", () => {
+      const frame = dash.querySelector(".dash-frame");
+      if (!frame.firstChild) {
+        const f = document.createElement("iframe");
+        f.src = dash.dataset.embed; f.title = "Interactive dashboard"; f.loading = "lazy"; f.allowFullscreen = true;
+        frame.appendChild(f);
+      }
+      frame.hidden = !frame.hidden;
+      btn.textContent = frame.hidden ? "Load it here" : "Hide dashboard";
+      dash.querySelector(".ring").classList.toggle("on", !frame.hidden);
+    });
+  }
+</script>
+
+<style>
+  .cs h1 { font-size: clamp(32px, 4.6vw, 50px); max-width: 22ch; margin-top: 12px; }
+  .lede { font-size: 18.5px; color: var(--muted); max-width: 62ch; margin: 18px 0 28px; }
+  .draft { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px 14px; border: 1px dashed var(--idle); border-radius: 4px; max-width: 62ch; }
+  .cs-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 72px); border-top: 1px solid var(--rule); padding-top: 8px; }
+  .cs-facts { align-self: start; background: var(--surface); border: 1px solid var(--rule); border-radius: 18px; padding: 20px !important; margin-top: 22px; }
+  .cs-body li::marker { color: var(--hot); }
+  .caveats li::marker { color: var(--idle); }
+  .caveats { color: var(--muted); }
+  .cs-body h2 { font-size: 22px; margin: 30px 0 10px; }
+  .cs-body ul { padding-left: 1.2em; max-width: 64ch; }
+  .cs-body li { margin-bottom: 8px; }
+  .cs-body p { max-width: 64ch; }
+  .links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+  .cs-facts { padding-top: 22px; }
+  .fact.big { display: flex; flex-direction: column; padding-bottom: 16px; border-bottom: 1px solid var(--rule); }
+  .fact.big .num { font-family: var(--sans); font-weight: 600; letter-spacing: -0.04em; font-size: 44px; line-height: 1.05; color: var(--purple); white-space: normal; }
+  dl { margin: 0; }
+  dl div { padding: 12px 0; border-bottom: 1px solid var(--rule); }
+  dl div:last-child { border-bottom: 0; padding-bottom: 0; }
+  dt { font-size: 13.5px; color: var(--muted); }
+  dd { margin: 2px 0 0; }
+  .next { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--rule); }
+  .dash { margin: 0 0 36px; background: var(--surface); border: 1px solid var(--rule); border-radius: 18px; overflow: hidden; }
+  .dash-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 16px; padding: 14px 16px; }
+  .dash-t { flex: 1 1 220px; display: grid; }
+  .dash-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .dash-frame { border-top: 1px solid var(--rule); aspect-ratio: 16 / 10; min-height: 420px; }
+  .dash-frame iframe { width: 100%; height: 100%; border: 0; display: block; background: #fff; }
+  @media (max-width: 800px) { .cs-grid { grid-template-columns: minmax(0, 1fr); } .cs-facts { order: -1; } }
+</style>

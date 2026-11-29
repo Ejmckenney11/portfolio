@@ -1,0 +1,123 @@
+---
+// The hero picture: every source as a node, its health, and the live wire into the site.
+// Labels are HTML; wires are drawn by script at real pixel size, with orange
+// "packets" flowing along each live source.
+import feed from "../data/feed.json";
+import { freshness } from "../../site.config.mjs";
+import { projects } from "../data/projects";
+import { statusOf, statusWord, type SourceHealth } from "../lib/util";
+import Icon from "./Icon.astro";
+
+const iconFor: Record<string, any> = { writing: "newsletter", code: "code", forum: "forum" };
+const sources = (feed.sources as SourceHealth[]).map((s) => ({ ...s, st: statusOf(s, freshness.warnAfterHours) }));
+const live = sources.filter((s) => s.st === "ok").length;
+const total = (feed.items as unknown[]).length;
+---
+<figure class="lineage" aria-label="Where this site's content comes from">
+  <ul class="ln-sources">
+    {sources.map((s) => (
+      <li>
+        <button type="button" class={`ln-src s-${s.st}`} data-source={s.id} aria-pressed="false" aria-label={`Show only ${s.label}: ${statusWord[s.st]}, ${s.count} items`}>
+          <span class="ring" aria-hidden="true"><Icon name={iconFor[s.kind] ?? "file"} /></span>
+          <span class="ln-text">
+            <span class="ln-name">{s.label}</span>
+            <span class="ln-meta"><span class="dot" aria-hidden="true"></span>{statusWord[s.st]} <span class="num">{s.count}</span></span>
+          </span>
+        </button>
+      </li>
+    ))}
+    <li>
+      <a class="ln-src s-ok" href="../#projects" data-source="projects">
+        <span class="ring" aria-hidden="true"><Icon name="layers" /></span>
+        <span class="ln-text">
+          <span class="ln-name">Case studies</span>
+          <span class="ln-meta"><span class="dot" aria-hidden="true"></span>Hand-written <span class="num">{projects.length}</span></span>
+        </span>
+      </a>
+    </li>
+  </ul>
+  <svg class="ln-wires" aria-hidden="true"></svg>
+  <div class="ln-target">
+    <div class="ln-target-head"><span class="ring sm on" aria-hidden="true"><Icon name="globe" size={17} /></span><span class="ln-site">elijahmckenney.com</span></div>
+    <dl class="ln-stats">
+      <div><dt>Rebuilt</dt><dd><time data-ago datetime={feed.generatedAt}>{feed.generatedAt}</time></dd></div>
+      <div><dt>Feeds live</dt><dd class="num">{live}/{sources.length}</dd></div>
+      <div><dt>Items</dt><dd class="num">{total}</dd></div>
+      <div><dt>Schedule</dt><dd class="num">every 6h</dd></div>
+    </dl>
+  </div>
+  <figcaption class="small">Select a source to filter the feed below.{feed.sample && " Hollow dots mean sample data until that feed connects."}</figcaption>
+</figure>
+
+<style>
+  .lineage { margin: 0; display: grid; grid-template-columns: minmax(0, 16rem) minmax(56px, 1fr) minmax(0, 17rem); align-items: center; position: relative; }
+  .ln-sources { grid-column: 1; grid-row: 1; list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; position: relative; z-index: 1; }
+  .ln-src { width: 100%; display: flex; align-items: center; gap: 14px; padding: 6px 14px 6px 6px; background: var(--surface); color: var(--ink); border: 1px solid var(--rule); border-radius: 999px; font: inherit; text-align: left; cursor: pointer; text-decoration: none; transition: border-color .3s var(--ease), box-shadow .3s; }
+  .ln-src:hover { border-color: var(--purple); color: var(--ink); }
+  .ln-src:hover .ring { box-shadow: 0 0 0 5px var(--purple-soft); }
+  .ln-src[aria-pressed="true"] { border-color: var(--hot); box-shadow: 0 0 0 4px var(--hot-soft); }
+  .ln-src[aria-pressed="true"] .ring { color: var(--hot); }
+  .ln-src[aria-pressed="true"] .ring::before { --sweep: 360deg; }
+  .ln-text { display: grid; line-height: 1.25; }
+  .ln-name { font-weight: 600; font-size: 15.5px; }
+  .ln-meta { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--muted); }
+  .ln-meta .num { color: var(--ink); }
+  .ln-wires { grid-column: 1 / -1; grid-row: 1; position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  .ln-target { grid-column: 3; grid-row: 1; position: relative; z-index: 1; background: var(--ink); color: var(--paper); padding: 16px 18px 18px; border-radius: 18px; box-shadow: 0 24px 60px -28px rgb(106 63 214 / .55); }
+  :root[data-theme="dark"] .ln-target { background: var(--surface); color: var(--ink); border: 1px solid var(--rule); }
+  .ln-target .ring { background: transparent; }
+  .ln-target-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .ln-site { font-weight: 600; font-size: 16px; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+  .ln-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin: 0; }
+  .ln-stats dt { font-size: 12px; opacity: .65; }
+  .ln-stats dd { margin: 0; font-size: 14px; }
+  .lineage figcaption { grid-column: 1 / -1; margin-top: 18px; }
+  :global(.wire) { fill: none; stroke-width: 1.75; stroke-linecap: round; }
+  :global(.wire.base) { stroke: var(--purple); opacity: .35; }
+  :global(.wire.packets) { stroke: var(--hot); stroke-width: 2.5; stroke-dasharray: 2 18; animation: flow 1.6s linear infinite; }
+  :global(.wire.hot) { stroke: var(--hot); opacity: 1; }
+  :global(.wire.error) { stroke: var(--err); stroke-dasharray: 2 5; }
+  :global(.wire.idle) { stroke: var(--idle); stroke-dasharray: 4 6; }
+  @keyframes flow { to { stroke-dashoffset: -20; } }
+  @media (max-width: 720px) {
+    .lineage { grid-template-columns: minmax(0, 1fr); }
+    .ln-wires { display: none; }
+    .ln-target { grid-column: 1; grid-row: auto; margin-top: 30px; }
+    .ln-target::before { content: ""; position: absolute; left: 28px; top: -30px; height: 30px; border-left: 2px dashed var(--hot); }
+  }
+</style>
+
+<script is:inline>
+  {
+    const fig = document.querySelector(".lineage");
+    const svg = fig?.querySelector(".ln-wires");
+    const target = fig?.querySelector(".ln-target");
+    const state = (el) => el.classList.contains("s-ok") || el.classList.contains("s-stale") ? "live" : el.classList.contains("s-error") ? "error" : "idle";
+    const draw = () => {
+      if (!svg || !target || getComputedStyle(svg).display === "none") return;
+      const box = fig.getBoundingClientRect();
+      const t = target.getBoundingClientRect();
+      const tx = t.left - box.left;
+      const srcs = [...fig.querySelectorAll(".ln-src")];
+      const span = Math.min(t.height - 40, srcs.length * 22);
+      const tMid = t.top - box.top + t.height / 2;
+      svg.innerHTML = srcs.map((el, i) => {
+        const ring = el.querySelector(".ring").getBoundingClientRect();
+        const r = el.getBoundingClientRect();
+        const x = r.right - box.left, y = ring.top - box.top + ring.height / 2;
+        const ty = tMid - span / 2 + span * (srcs.length > 1 ? i / (srcs.length - 1) : .5);
+        const mx = (x + tx) / 2;
+        const d = `M${x},${y} C${mx},${y} ${mx},${ty} ${tx},${ty}`;
+        const st = state(el);
+        const on = el.getAttribute("aria-pressed") === "true";
+        if (st === "live") return `<path class="wire base${on ? " hot" : ""}" d="${d}"/><path class="wire packets" d="${d}"/>`;
+        return `<path class="wire ${on ? "hot" : st}" d="${d}"/>`;
+      }).join("");
+    };
+    if (fig) {
+      const lineageRO = new ResizeObserver(draw); lineageRO.observe(fig);
+      document.fonts?.ready.then(draw);
+      document.addEventListener("filterchange", draw);
+    }
+  }
+</script>
