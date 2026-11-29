@@ -84,7 +84,8 @@ export const projects: Project[] = [
     ],
     outcome: ["New Substack posts and GitHub repos appear within a few hours, without any manual step."],
     stack: ["Astro", "Node.js", "GitHub Actions", "RSS"],
-    links: [{ label: "GitHub profile", url: "https://github.com/Ejmckenney11" }],
+    links: [{ label: "Source on GitHub", url: "https://github.com/Ejmckenney11/portfolio" }],
+    repo: "https://github.com/Ejmckenney11/portfolio",
   },
   {
     slug: "data-quality-framework",
