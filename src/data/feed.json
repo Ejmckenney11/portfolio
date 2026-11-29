@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-29T21:58:07.767Z",
+  "generatedAt": "2026-11-29T22:01:20.069Z",
   "sample": false,
   "sources": [
     {
@@ -8,7 +8,7 @@
       "kind": "writing",
       "status": "ok",
       "count": 1,
-      "fetchedAt": "2026-11-29T21:58:07.767Z",
+      "fetchedAt": "2026-11-29T22:01:20.069Z",
       "newest": "2026-07-29T16:26:45.000Z",
       "error": null
     },
@@ -18,8 +18,8 @@
       "kind": "code",
       "status": "ok",
       "count": 2,
-      "fetchedAt": "2026-11-29T21:58:07.767Z",
-      "newest": "2026-11-29T21:57:45Z",
+      "fetchedAt": "2026-11-29T22:01:20.069Z",
+      "newest": "2026-11-29T21:58:09Z",
       "error": null
     }
   ],
@@ -27,7 +27,7 @@
     {
       "title": "portfolio",
       "url": "https://github.com/Ejmckenney11/portfolio",
-      "date": "2026-11-29T21:57:45Z",
+      "date": "2026-11-29T21:58:09Z",
       "summary": "",
       "meta": {
         "language": "Astro",
@@ -36,7 +36,7 @@
         "homepage": null,
         "isProject": false
       },
-      "id": "github-0-2026-11-29T21:57:45Z",
+      "id": "github-0-2026-11-29T21:58:09Z",
       "source": "github",
       "sourceLabel": "GitHub",
       "kind": "code"
