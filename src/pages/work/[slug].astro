@@ -20,7 +20,7 @@ const next = same[(same.findIndex((x) => x.slug === p.slug) + 1) % same.length];
       {p.draft && <p class="draft"><span class="sample-tag">Draft</span> This case study is a placeholder. Fill it in from <code>src/data/projects.ts</code>.</p>}
 
       {p.dashboard && (
-        <div class="dash" data-embed={p.dashboard.embed}>
+        <div class="dash" data-embed={p.dashboard.embed} data-url={p.dashboard.url}>
           <div class="dash-bar">
             <span class="ring" aria-hidden="true"><Icon name="chart" /></span>
             <div class="dash-t"><strong>Explore the interactive dashboard</strong><span class="small">{p.dashboard.title}, on Tableau Public</span></div>
@@ -29,7 +29,7 @@ const next = same[(same.findIndex((x) => x.slug === p.slug) + 1) % same.length];
               <a class="btn ghost" href={p.dashboard.url}>Open in Tableau</a>
             </div>
           </div>
-          <div class="dash-frame" hidden></div>
+          <div class="dash-frame" hidden><div class="dash-stage"></div><p class="dash-wait small">Loading the dashboard from Tableau Public…</p></div>
         </div>
       )}
 
@@ -71,20 +71,94 @@ const next = same[(same.findIndex((x) => x.slug === p.slug) + 1) % same.length];
 
 <script is:inline>
   {
-    // Loads the dashboard only when asked: Tableau is heavy, so the page stays fast.
+    // Interactive dashboard, loaded only when asked (Tableau is heavy).
+    //
+    // Why the scaling: Tableau dashboards are usually built at a FIXED size
+    // (e.g. 1200×900). Dropped into a narrower box, they render at that size
+    // and get cut off, or sit small in a corner. So we use Tableau's Embedding
+    // API to ask the dashboard for its real size, then scale it to exactly
+    // fill the box's width, and set the box's height to match.
     const dash = document.querySelector(".dash");
-    const btn = dash?.querySelector(".dash-load");
-    btn?.addEventListener("click", () => {
+    if (dash) {
+      const btn = dash.querySelector(".dash-load");
       const frame = dash.querySelector(".dash-frame");
-      if (!frame.firstChild) {
+      const stage = dash.querySelector(".dash-stage");
+      const TOOLBAR = 27; // Tableau's bottom toolbar height in px
+      let native = null;  // { w, h } once known
+      let loaded = false;
+
+      const fit = () => {
+        if (!native || frame.hidden) return;
+        const scale = frame.clientWidth / native.w;
+        stage.style.width = native.w + "px";
+        stage.style.height = native.h + "px";
+        stage.style.transform = `scale(${scale})`;
+        frame.style.height = Math.round(native.h * scale) + "px";
+      };
+      const fitRO = new ResizeObserver(fit);
+      fitRO.observe(frame);
+
+      const useIframe = () => {
+        // Fallback if the Embedding API can't load: a plain embed, sized tall.
+        stage.innerHTML = "";
         const f = document.createElement("iframe");
-        f.src = dash.dataset.embed; f.title = "Interactive dashboard"; f.loading = "lazy"; f.allowFullscreen = true;
-        frame.appendChild(f);
-      }
-      frame.hidden = !frame.hidden;
-      btn.textContent = frame.hidden ? "Load it here" : "Hide dashboard";
-      dash.querySelector(".ring").classList.toggle("on", !frame.hidden);
-    });
+        f.src = dash.dataset.embed; f.title = "Interactive dashboard"; f.allowFullscreen = true;
+        stage.appendChild(f);
+        native = null;
+        stage.style.cssText = "width:100%;height:100%;transform:none";
+        frame.style.height = "min(85vh, 900px)";
+        frame.classList.remove("loading");
+      };
+
+      const useApi = () => {
+        const viz = document.createElement("tableau-viz");
+        viz.setAttribute("src", dash.dataset.url);
+        viz.setAttribute("toolbar", "bottom");
+        viz.setAttribute("hide-tabs", "");
+        viz.setAttribute("device", "desktop");
+        // Provisional size until the dashboard reports its own.
+        native = { w: 1200, h: 900 };
+        viz.setAttribute("width", native.w);
+        viz.setAttribute("height", native.h);
+        stage.appendChild(viz);
+        fit();
+        const giveUp = setTimeout(useIframe, 15000);
+        viz.addEventListener("firstinteractive", () => {
+          clearTimeout(giveUp);
+          frame.classList.remove("loading");
+          try {
+            const size = viz.workbook.activeSheet.size;
+            const max = size && size.maxSize;
+            if (size.behavior !== "automatic" && max && max.width && max.height) {
+              native = { w: max.width, h: max.height + TOOLBAR };
+            } else {
+              // An "automatic" dashboard resizes itself: give it a wide 16:10 canvas.
+              native = { w: 1200, h: 750 + TOOLBAR };
+            }
+            viz.setAttribute("width", native.w);
+            viz.setAttribute("height", native.h);
+            fit();
+          } catch { /* keep the provisional fit */ }
+        });
+      };
+
+      btn.addEventListener("click", () => {
+        frame.hidden = !frame.hidden;
+        btn.textContent = frame.hidden ? "Load it here" : "Hide dashboard";
+        dash.querySelector(".ring").classList.toggle("on", !frame.hidden);
+        if (!frame.hidden && !loaded) {
+          loaded = true;
+          frame.classList.add("loading");
+          const s = document.createElement("script");
+          s.type = "module";
+          s.src = "https://public.tableau.com/javascripts/api/tableau.embedding.3.latest.min.js";
+          s.onload = useApi;
+          s.onerror = useIframe;
+          document.head.appendChild(s);
+        }
+        fit();
+      });
+    }
   }
 </script>
 
@@ -115,7 +189,10 @@ const next = same[(same.findIndex((x) => x.slug === p.slug) + 1) % same.length];
   .dash-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 16px; padding: 14px 16px; }
   .dash-t { flex: 1 1 220px; display: grid; }
   .dash-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-  .dash-frame { border-top: 1px solid var(--rule); aspect-ratio: 16 / 10; min-height: 420px; }
-  .dash-frame iframe { width: 100%; height: 100%; border: 0; display: block; background: #fff; }
+  .dash-frame { position: relative; border-top: 1px solid var(--rule); height: 480px; overflow: hidden; background: #fff; transition: height .3s var(--ease); }
+  .dash-stage { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
+  .dash-stage :global(iframe) { width: 100%; height: 100%; border: 0; display: block; }
+  .dash-wait { position: absolute; inset: 0; display: none; place-items: center; margin: 0; color: #625c6e; pointer-events: none; }
+  .dash-frame.loading .dash-wait { display: grid; }
   @media (max-width: 800px) { .cs-grid { grid-template-columns: minmax(0, 1fr); } .cs-facts { order: -1; } }
 </style>

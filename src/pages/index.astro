@@ -29,7 +29,6 @@ const sections = [
     <aside class="left">
       <div>
         <h1>{site.name}</h1>
-        <p class="role">Data analyst, AI and data governance</p>
         <p class="tag">I make financial data and AI systems trustworthy.</p>
         <nav class="spy" aria-label="On this page">
           {sections.map((s) => <a href={`#${s.id}`} data-spy={s.id}><span class="spy-line" aria-hidden="true"></span>{s.label}</a>)}
@@ -150,7 +149,7 @@ const sections = [
   .left { position: sticky; top: 68px; height: calc(100vh - 68px); display: flex; flex-direction: column; justify-content: space-between; padding-block: clamp(48px, 9vh, 96px) 40px; }
   .left h1 { font-size: clamp(38px, 4.4vw, 54px); letter-spacing: -0.045em; line-height: 1; }
   .role { font-size: 19px; font-weight: 500; margin: 14px 0 10px; }
-  .tag { color: var(--muted); max-width: 30ch; margin-bottom: 0; }
+  .tag { font-size: 19px; color: var(--muted); max-width: 28ch; margin: 18px 0 0; }
 
   .spy { display: grid; gap: 2px; margin-top: clamp(28px, 6vh, 56px); justify-items: start; }
   .spy a { display: inline-flex; align-items: center; gap: 14px; padding: 9px 0; font-size: 13px; font-weight: 600; letter-spacing: .02em; color: var(--muted); text-decoration: none; }
