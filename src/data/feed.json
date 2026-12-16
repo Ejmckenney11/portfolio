@@ -1,16 +1,16 @@
 {
-  "generatedAt": "2026-12-16T05:54:45.753Z",
+  "generatedAt": "2026-12-16T17:08:30.300Z",
   "sample": false,
   "sources": [
     {
       "id": "substack",
       "label": "Substack",
       "kind": "writing",
-      "status": "ok",
+      "status": "error",
       "count": 1,
       "fetchedAt": "2026-12-16T05:54:45.753Z",
       "newest": "2026-07-29T16:26:45.000Z",
-      "error": null
+      "error": "HTTP 403 from elijahjmckenney.substack.com"
     },
     {
       "id": "github",
@@ -18,8 +18,8 @@
       "kind": "code",
       "status": "ok",
       "count": 2,
-      "fetchedAt": "2026-12-16T05:54:45.753Z",
-      "newest": "2026-12-15T10:02:08Z",
+      "fetchedAt": "2026-12-16T17:08:30.300Z",
+      "newest": "2026-12-16T05:54:47Z",
       "error": null
     }
   ],
@@ -27,7 +27,7 @@
     {
       "title": "portfolio",
       "url": "https://github.com/Ejmckenney11/portfolio",
-      "date": "2026-12-15T10:02:08Z",
+      "date": "2026-12-16T05:54:47Z",
       "summary": "",
       "meta": {
         "language": "Astro",
@@ -36,7 +36,7 @@
         "homepage": null,
         "isProject": false
       },
-      "id": "github-0-2026-12-15T10:02:08Z",
+      "id": "github-0-2026-12-16T05:54:47Z",
       "source": "github",
       "sourceLabel": "GitHub",
       "kind": "code"
